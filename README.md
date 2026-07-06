@@ -20,6 +20,12 @@ Before launch, configure:
 - R2 buckets for uploaded media and OpenNext cache.
 - Store settings in the admin area: name, tagline, logos, domain, SEO, location, contact details, inquiry copy, checkout terms, theme, and page copy.
 
+## Database Safety
+
+Use `pnpm db:push` for schema pushes. This command first runs `scripts/guard-database-url.mjs`, which refuses to continue when `DATABASE_URL` is missing, points at a legacy JustChillDC database marker, or does not clearly identify a Dana/local database.
+
+`pnpm db:push:unsafe` bypasses that guard and runs Drizzle directly. It should almost never be used; only run it when you have manually verified the target database and intentionally need to bypass the safety guard.
+
 ## Cloudflare Deployment
 
 This project is prepared for Cloudflare Workers through OpenNext.
