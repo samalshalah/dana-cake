@@ -23,17 +23,7 @@ import {
   generateSeoTitle,
   seoTitleCase,
 } from "@/lib/seo-generator";
-import { toBakeryProduct } from "@/lib/bakery-product";
-
-function parseJsonArr(s: string | undefined | null): string[] {
-  if (!s) return [];
-  try {
-    const parsed = JSON.parse(s);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+import { getUnitPrice, toBakeryProduct } from "@/lib/bakery-product";
 
 type ProductSeoTemplateContext = {
   product: string;
@@ -193,7 +183,11 @@ export default async function ProductDetailPage({
   const occasionTags = bakeryProduct.occasionTags;
   const designElements = bakeryProduct.designElements;
   const flavors = bakeryProduct.flavorOptions;
+  const fillings = bakeryProduct.fillingOptions;
+  const flavorAndFillingOptions = Array.from(new Set([...flavors, ...fillings]));
   const feelings = getProductFeelings(product);
+  const unitPrice = getUnitPrice(product);
+  const hasSale = product.salePrice != null && product.salePrice < product.price;
   const imageUrl = productImageUrl(product);
   const logoFallback = isProductLogoFallback(product);
   const seoCopy = generateProductPageSeoCopy(
@@ -207,8 +201,9 @@ export default async function ProductDetailPage({
       description: product.description,
       occasionTags,
       designElements,
-      flavors,
-      weight: product.weight,
+      flavorOptions: flavors,
+      fillingOptions: fillings,
+      leadTimeLabel: bakeryProduct.leadTimeLabel,
       inStock: product.inStock,
     },
     seoCtx
@@ -261,12 +256,12 @@ export default async function ProductDetailPage({
     name: seoCopy.displayName,
     description: seoCopy.shortDescription,
     image: siteUrl ? `${siteUrl}${imageUrl}` : imageUrl,
-    sku: product.sku || `DC-${product.id}`,
+    sku: product.sku || `DCS-${product.id}`,
     category: product.category,
     ...(brandName ? { brand: { "@type": "Brand", name: brandName } } : {}),
     offers: {
       "@type": "Offer",
-      price: product.salePrice ?? product.price,
+      price: unitPrice,
       priceCurrency: "USD",
       availability: product.inStock
         ? "https://schema.org/InStock"
@@ -278,10 +273,10 @@ export default async function ProductDetailPage({
       { "@type": "PropertyValue", name: "Occasion", value: bakeryProduct.occasion },
       { "@type": "PropertyValue", name: "Servings", value: bakeryProduct.servingsLabel },
       ...(bakeryProduct.dietaryInfo
-        ? [{ "@type": "PropertyValue", name: "Dietary Info", value: bakeryProduct.dietaryInfo }]
+        ? [{ "@type": "PropertyValue", name: "Allergens", value: bakeryProduct.dietaryInfo }]
         : []),
-      ...(product.weight
-        ? [{ "@type": "PropertyValue", name: "Lead Time", value: product.weight }]
+      ...(bakeryProduct.leadTimeLabel
+        ? [{ "@type": "PropertyValue", name: "Lead Time", value: bakeryProduct.leadTimeLabel }]
         : []),
       ...(occasionTags.length
         ? [{ "@type": "PropertyValue", name: "Occasion Tags", value: occasionTags.join(", ") }]
@@ -289,8 +284,8 @@ export default async function ProductDetailPage({
       ...(designElements.length
         ? [{ "@type": "PropertyValue", name: "Design Elements", value: designElements.join(", ") }]
         : []),
-      ...(flavors.length
-        ? [{ "@type": "PropertyValue", name: "Flavors and Fillings", value: flavors.join(", ") }]
+      ...(flavorAndFillingOptions.length
+        ? [{ "@type": "PropertyValue", name: "Flavors and Fillings", value: flavorAndFillingOptions.join(", ") }]
         : []),
     ],
   };
@@ -420,10 +415,10 @@ export default async function ProductDetailPage({
               </p>
 
               <div className="flex items-baseline gap-3 mb-6">
-                {product.salePrice ? (
+                {hasSale ? (
                   <>
                     <span className="text-4xl font-bold text-accent">
-                      ${product.salePrice}
+                      ${unitPrice}
                     </span>
                     <span className="text-2xl text-foreground/40 line-through">
                       ${product.price}
@@ -431,16 +426,16 @@ export default async function ProductDetailPage({
                   </>
                 ) : (
                   <span className="text-4xl font-bold text-accent">
-                    ${product.price}
+                    ${unitPrice}
                   </span>
                 )}
                 <span className="text-sm text-muted-foreground">
-                  Price
+                  Starting price
                 </span>
               </div>
 
               {showSpecs && (
-                <div className="grid grid-cols-2 gap-3 mb-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
                   <div className="bg-card border border-border rounded-xl p-4">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
                       Servings
@@ -452,11 +447,29 @@ export default async function ProductDetailPage({
                   </div>
                   <div className="bg-card border border-border rounded-xl p-4">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                      Dietary Info
+                      Design Style
+                    </p>
+                    <p className="text-xl font-bold text-foreground flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-accent" />
+                      {bakeryProduct.designStyle || "Ask bakery"}
+                    </p>
+                  </div>
+                  <div className="bg-card border border-border rounded-xl p-4">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+                      Allergens
                     </p>
                     <p className="text-xl font-bold text-foreground flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-accent" />
                       {bakeryProduct.dietaryInfo || "Ask bakery"}
+                    </p>
+                  </div>
+                  <div className="bg-card border border-border rounded-xl p-4">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+                      Lead Time
+                    </p>
+                    <p className="text-xl font-bold text-foreground flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-accent" />
+                      {bakeryProduct.leadTimeLabel || "Ask bakery"}
                     </p>
                   </div>
                 </div>
@@ -498,20 +511,46 @@ export default async function ProductDetailPage({
                 </div>
               )}
 
-              {showFlavors && flavors.length > 0 && (
+              {showFlavors && (flavors.length > 0 || fillings.length > 0) && (
                 <div className="mb-6">
                   <h3 className="text-sm font-semibold text-foreground/80 uppercase tracking-wider mb-2">
                     Flavors and Fillings
                   </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {flavors.map((f) => (
-                      <span
-                        key={f}
-                        className="px-3 py-1 rounded-full text-sm bg-card border border-border text-foreground"
-                      >
-                        {f}
-                      </span>
-                    ))}
+                  <div className="space-y-3">
+                    {flavors.length > 0 && (
+                      <div>
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Flavors
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {flavors.map((f) => (
+                            <span
+                              key={f}
+                              className="px-3 py-1 rounded-full text-sm bg-card border border-border text-foreground"
+                            >
+                              {f}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {fillings.length > 0 && (
+                      <div>
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Fillings
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {fillings.map((f) => (
+                            <span
+                              key={f}
+                              className="px-3 py-1 rounded-full text-sm bg-card border border-border text-foreground"
+                            >
+                              {f}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -625,16 +664,16 @@ export default async function ProductDetailPage({
               {feelings.length > 0 && (
                 <div className="mt-5">
                   <h3 className="text-sm uppercase tracking-wider text-muted-foreground font-bold mb-2">
-                    Shop by design tag
+                    Shop by design style
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {feelings.slice(0, 8).map((effect) => (
+                    {feelings.slice(0, 8).map((style) => (
                       <Link
-                        key={effect}
-                        href={`/shop?effect=${encodeURIComponent(effect)}`}
+                        key={style}
+                        href={`/shop?style=${encodeURIComponent(style)}`}
                         className="px-3 py-1.5 rounded-full bg-background border border-border text-xs text-foreground hover:border-accent transition-colors"
                       >
-                        {effect}
+                        {style}
                       </Link>
                     ))}
                   </div>

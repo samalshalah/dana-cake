@@ -23,7 +23,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   {
     slug: "floral-cupcake-sweet-table",
     title: "Floral Cupcake Sweet Table",
-    alt: "Floral cupcakes with piped frosting and sugar flowers on a sweet table",
+    alt: "Floral cupcakes with piped frosting and sugar florals on a sweet table",
     src: "/images/dana-cake/gallery/floral-cupcake-sweet-table.webp",
     width: 1600,
     height: 1065,
@@ -34,7 +34,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   {
     slug: "pastel-tiered-cupcakes",
     title: "Pastel Tiered Cupcakes",
-    alt: "Pastel cupcakes with roses and fondant flowers on a tiered stand",
+    alt: "Pastel cupcakes with roses and fondant florals on a tiered stand",
     src: "/images/dana-cake/gallery/pastel-tiered-cupcakes.webp",
     width: 1600,
     height: 1065,

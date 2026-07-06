@@ -42,19 +42,22 @@ const mod = await importBakeryProductModule();
 const weddingCake = {
   id: 44,
   name: "Pressed Floral Wedding Cake",
-  category: "Wedding Cakes",
-  strain: "Wedding",
-  thc: "Serves 80-120",
-  cbd: "Contains wheat, dairy, eggs",
+  productType: "Wedding Cakes",
+  occasion: "Wedding",
+  servingsLabel: "Serves 80-120",
+  allergens: "Contains wheat, dairy, eggs",
   price: 850,
   salePrice: 725,
   imageType: "cake",
   imageUrl: null,
   description: "A romantic tiered cake design.",
-  effects: '["Wedding","Elegant reception"]',
-  terpenes: '["Pressed flowers","Buttercream texture"]',
-  flavors: '["Vanilla bean","Lemon curd"]',
-  weight: "Lead time: 21 days",
+  occasionTags: '["Wedding","Elegant reception"]',
+  designElements: '["Pressed florals","Buttercream texture"]',
+  flavorOptions: JSON.stringify({
+    flavors: ["Vanilla bean"],
+    fillings: ["Lemon curd"],
+  }),
+  leadTimeLabel: "Lead time: 21 days",
   featured: true,
   inStock: true,
 };
@@ -74,15 +77,17 @@ test("maps legacy product columns into bakery product semantics", () => {
   assert.equal(mapped.dietaryInfo, "Contains wheat, dairy, eggs");
   assert.equal(mapped.orderMode, "inquiry");
   assert.deepEqual(mapped.occasionTags, ["Wedding", "Elegant reception"]);
-  assert.deepEqual(mapped.designElements, ["Pressed flowers", "Buttercream texture"]);
-  assert.deepEqual(mapped.flavorOptions, ["Vanilla bean", "Lemon curd"]);
+  assert.deepEqual(mapped.designElements, ["Pressed florals", "Buttercream texture"]);
+  assert.deepEqual(mapped.flavorOptions, ["Vanilla bean"]);
+  assert.deepEqual(mapped.fillingOptions, ["Lemon curd"]);
+  assert.equal(mapped.leadTimeLabel, "Lead time: 21 days");
 });
 
 test("keeps simple preorder bakery products in the cart flow", () => {
   const mapped = mod.toBakeryProduct({
     ...weddingCake,
-    category: "Cupcakes",
-    strain: "Birthday",
+    productType: "Cupcakes",
+    occasion: "Birthday",
     name: "Vanilla Cupcake Box",
   });
 

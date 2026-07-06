@@ -152,6 +152,10 @@ export function ProductCard({
   const cardDescription = isStaleGeneratedSeoCopy(product.description)
     ? `Explore ${displayName} at ${storeName} in ${city}. View product type, occasion, serving details, price, and availability from the bakery menu.`
     : product.description;
+  const flavorSummary = bakeryProduct.flavorOptions.slice(0, 2).join(", ");
+  const fillingSummary = bakeryProduct.fillingOptions.slice(0, 2).join(", ");
+  const allergenSummary =
+    bakeryProduct.allergens.slice(0, 2).join(", ") || bakeryProduct.dietaryInfo;
 
   const occasionColor =
     /wedding/i.test(bakeryProduct.occasion)
@@ -202,6 +206,15 @@ export function ProductCard({
     : "";
   const showServingsBadge = showServingsBadgeSetting && Boolean(servings);
   const servingsLabel = servings ? servingsBadgeLabel(servings) : "";
+  const detailRows = [
+    { label: "Occasion", value: bakeryProduct.occasion },
+    { label: "Design", value: bakeryProduct.designStyle },
+    { label: "Servings", value: servingsLabel },
+    { label: "Lead time", value: bakeryProduct.leadTimeLabel },
+    { label: "Flavors", value: flavorSummary },
+    { label: "Fillings", value: fillingSummary },
+    { label: "Allergens", value: allergenSummary },
+  ].filter((item) => hasBadgeValue(item.value));
 
   const imageBadges =
     badgePosition === "image" &&
@@ -289,6 +302,16 @@ export function ProductCard({
             <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
               {cardDescription}
             </p>
+          )}
+          {detailRows.length > 0 && (
+            <dl className="mb-4 grid gap-1.5 text-xs text-muted-foreground">
+              {detailRows.slice(0, 5).map((item) => (
+                <div key={item.label} className="grid grid-cols-[68px_1fr] gap-2">
+                  <dt className="font-semibold text-foreground/70">{item.label}</dt>
+                  <dd className="line-clamp-1">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
           )}
         </div>
       </Link>

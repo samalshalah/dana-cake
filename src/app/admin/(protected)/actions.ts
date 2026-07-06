@@ -402,7 +402,7 @@ export async function bulkRegenerateDescriptions(
     const desc = generateSeoDescription(
       {
         name: p.name,
-        category: p.category,
+        category: p.productType,
         occasion: bakeryProduct.occasion,
         servings: bakeryProduct.servingsLabel,
         dietaryInfo: bakeryProduct.dietaryInfo,

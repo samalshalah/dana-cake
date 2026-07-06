@@ -11,8 +11,9 @@ export interface ProductForSeo {
   description?: string;
   occasionTags?: string[];
   designElements?: string[];
-  flavors?: string[];
-  weight?: string;
+  flavorOptions?: string[];
+  fillingOptions?: string[];
+  leadTimeLabel?: string;
   inStock?: boolean;
 }
 
@@ -182,7 +183,8 @@ export function generateProductPageSeoCopy(
 
   const occasionText = sentenceList(product.occasionTags ?? []);
   const designText = sentenceList(product.designElements ?? []);
-  const flavorText = sentenceList(product.flavors ?? []);
+  const flavorText = sentenceList(product.flavorOptions ?? []);
+  const fillingText = sentenceList(product.fillingOptions ?? []);
 
   const detailFacts = [
     { label: "Item", value: display },
@@ -191,7 +193,9 @@ export function generateProductPageSeoCopy(
     occasion ? { label: "Occasion", value: occasion } : null,
     hasSeoValue(product.servings) ? { label: "Servings", value: product.servings } : null,
     hasSeoValue(product.dietaryInfo) ? { label: "Dietary info", value: product.dietaryInfo } : null,
-    hasSeoValue(product.weight) ? { label: "Lead time", value: product.weight } : null,
+    hasSeoValue(product.leadTimeLabel)
+      ? { label: "Lead time", value: product.leadTimeLabel }
+      : null,
     {
       label: "Availability",
       value: product.inStock === false ? "Unavailable" : "Available",
@@ -203,7 +207,8 @@ export function generateProductPageSeoCopy(
     occasion ? `Occasion: ${occasion}.` : "",
     occasionText ? `Occasion tags include ${occasionText}.` : "",
     designText ? `Design elements include ${designText}.` : "",
-    flavorText ? `Flavor and filling options include ${flavorText}.` : "",
+    flavorText ? `Flavor options include ${flavorText}.` : "",
+    fillingText ? `Filling options include ${fillingText}.` : "",
   ].filter(Boolean);
 
   return {

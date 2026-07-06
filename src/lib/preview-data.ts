@@ -180,11 +180,11 @@ export function importPreviewProducts(rows: ImportRow[]) {
       const productValues = {
         ...toCompleteProductStorageValues({
           name: productName,
-          category: category.name,
+          productType: category.name,
           brandId: brand?.id ?? null,
           occasion: row.occasion,
-          servings: row.servings,
-          dietaryInfo: row.dietaryInfo,
+          servingsLabel: row.servings,
+          allergens: row.dietaryInfo,
           price: Math.max(0, Math.round(row.price)),
           salePrice: null,
           imageType: imageTypeFor(category.name),
@@ -203,8 +203,8 @@ export function importPreviewProducts(rows: ImportRow[]) {
           ),
           occasionTags: "[]",
           designElements: "[]",
-          flavors: "[]",
-          weight: "",
+          flavorOptions: "[]",
+          leadTimeLabel: "",
           featured: false,
           inStock: row.inStock && row.quantity > 0,
           sku: row.sku,
@@ -216,12 +216,17 @@ export function importPreviewProducts(rows: ImportRow[]) {
 
       const existingIdx = s.products.findIndex((p) => p.sku === row.sku);
       if (existingIdx >= 0) {
-        s.products[existingIdx] = { ...s.products[existingIdx], ...productValues };
+        s.products[existingIdx] = {
+          ...s.products[existingIdx],
+          ...productValues,
+          category: productValues.productType,
+        };
         result.updated++;
       } else {
         s.products.push({
           id: s.nextProductId++,
           ...productValues,
+          category: productValues.productType,
           createdAt: now(),
         });
         result.inserted++;

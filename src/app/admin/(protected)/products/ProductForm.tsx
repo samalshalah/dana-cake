@@ -22,11 +22,11 @@ interface Props {
 
 type FormShape = {
   name: string;
-  category: string;
+  productType: string;
   brandId: string;
   occasion: string;
-  servings: string;
-  dietaryInfo: string;
+  servingsLabel: string;
+  allergens: string;
   price: string;
   salePrice: string;
   description: string;
@@ -34,8 +34,9 @@ type FormShape = {
   imageUrl: string;
   occasionTags: string;
   designElements: string;
-  flavors: string;
-  weight: string;
+  flavorOptions: string;
+  fillingOptions: string;
+  leadTimeLabel: string;
   sku: string;
   quantity: string;
   lowStockThreshold: string;
@@ -50,16 +51,6 @@ function strList(s: string): string {
     .map((x) => x.trim())
     .filter(Boolean);
   return JSON.stringify(arr);
-}
-
-function fromList(s: string | null | undefined): string {
-  if (!s) return "";
-  try {
-    const arr = JSON.parse(s);
-    return Array.isArray(arr) ? arr.join(", ") : "";
-  } catch {
-    return "";
-  }
 }
 
 export function ProductForm({ categories, brands, product }: Props) {
@@ -78,11 +69,11 @@ export function ProductForm({ categories, brands, product }: Props) {
   } = useForm<FormShape>({
     defaultValues: {
       name: product?.name ?? "",
-      category: product?.category ?? categories[0]?.name ?? "Cakes",
+      productType: product?.category ?? categories[0]?.name ?? "Cakes",
       brandId: product?.brandId?.toString() ?? "",
       occasion: bakeryProduct?.occasion ?? "Birthday",
-      servings: bakeryProduct?.servingsLabel ?? "",
-      dietaryInfo: bakeryProduct?.dietaryInfo ?? "",
+      servingsLabel: bakeryProduct?.servingsLabel ?? "",
+      allergens: bakeryProduct?.allergens.join(", ") || bakeryProduct?.dietaryInfo || "",
       price: product?.price?.toString() ?? "",
       salePrice: product?.salePrice?.toString() ?? "",
       description: product?.description ?? "",
@@ -90,8 +81,9 @@ export function ProductForm({ categories, brands, product }: Props) {
       imageUrl: product?.imageUrl ?? "",
       occasionTags: bakeryProduct?.occasionTags.join(", ") ?? "",
       designElements: bakeryProduct?.designElements.join(", ") ?? "",
-      flavors: fromList(product?.flavors),
-      weight: product?.weight ?? "",
+      flavorOptions: bakeryProduct?.flavorOptions.join(", ") ?? "",
+      fillingOptions: bakeryProduct?.fillingOptions.join(", ") ?? "",
+      leadTimeLabel: bakeryProduct?.leadTimeLabel ?? "",
       sku: product?.sku ?? "",
       quantity: product?.quantity?.toString() ?? "",
       lowStockThreshold: product?.lowStockThreshold?.toString() ?? "5",
@@ -105,11 +97,11 @@ export function ProductForm({ categories, brands, product }: Props) {
     const input: ProductInput = {
       ...(product?.id ? { id: product.id } : {}),
       name: values.name.trim(),
-      category: values.category,
+      productType: values.productType,
       brandId: values.brandId ? parseInt(values.brandId, 10) : null,
       occasion: values.occasion,
-      servings: values.servings,
-      dietaryInfo: values.dietaryInfo || "",
+      servingsLabel: values.servingsLabel,
+      allergens: strList(values.allergens),
       price: parseInt(values.price, 10),
       salePrice: values.salePrice ? parseInt(values.salePrice, 10) : null,
       description: values.description.trim(),
@@ -117,8 +109,9 @@ export function ProductForm({ categories, brands, product }: Props) {
       imageUrl: imageUrl || null,
       occasionTags: strList(values.occasionTags),
       designElements: strList(values.designElements),
-      flavors: strList(values.flavors),
-      weight: values.weight,
+      flavorOptions: strList(values.flavorOptions),
+      fillingOptions: strList(values.fillingOptions),
+      leadTimeLabel: values.leadTimeLabel,
       sku: values.sku || null,
       quantity: values.quantity ? parseInt(values.quantity, 10) : null,
       lowStockThreshold: values.lowStockThreshold
@@ -153,10 +146,10 @@ export function ProductForm({ categories, brands, product }: Props) {
     try {
       const text = await previewSeoDescription({
         name: v.name,
-        category: v.category,
+        category: v.productType,
         occasion: v.occasion,
-        servings: v.servings,
-        dietaryInfo: v.dietaryInfo,
+        servings: v.servingsLabel,
+        dietaryInfo: v.allergens,
         brand: brandName,
       });
       setValue("description", text, { shouldDirty: true });
@@ -182,7 +175,7 @@ export function ProductForm({ categories, brands, product }: Props) {
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Category">
-            <Select {...register("category")}>
+            <Select {...register("productType")}>
               {categories.map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}
@@ -269,10 +262,10 @@ export function ProductForm({ categories, brands, product }: Props) {
         <h2 className="font-semibold text-zinc-200">Bakery Details</h2>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Servings / size">
-            <Input {...register("servings")} placeholder="e.g. Serves 12-16" />
+            <Input {...register("servingsLabel")} placeholder="e.g. Serves 12-16" />
           </Field>
           <Field label="Allergens / dietary info">
-            <Input {...register("dietaryInfo")} placeholder="Contains wheat, dairy, eggs" />
+            <Input {...register("allergens")} placeholder="Contains wheat, dairy, eggs" />
           </Field>
         </div>
         <Field label="Occasion tags (comma-separated)">
@@ -284,11 +277,14 @@ export function ProductForm({ categories, brands, product }: Props) {
         <Field label="Design elements (comma-separated)">
           <Input {...register("designElements")} placeholder="Buttercream, Florals, Gold leaf" />
         </Field>
-        <Field label="Flavors and fillings (comma-separated)">
-          <Input {...register("flavors")} placeholder="Vanilla bean, Chocolate, Raspberry" />
+        <Field label="Flavors (comma-separated)">
+          <Input {...register("flavorOptions")} placeholder="Vanilla bean, Chocolate" />
+        </Field>
+        <Field label="Fillings (comma-separated)">
+          <Input {...register("fillingOptions")} placeholder="Raspberry, Lemon curd, Ganache" />
         </Field>
         <Field label="Lead time / serving notes">
-          <Input {...register("weight")} />
+          <Input {...register("leadTimeLabel")} />
         </Field>
       </section>
 

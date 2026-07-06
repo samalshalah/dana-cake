@@ -6,13 +6,8 @@ import { Search, X, Filter, ChevronDown } from "lucide-react";
 import { ProductCard } from "./ProductCard";
 import type { Product, Category, Brand } from "@/lib/data";
 import type { ResolvedShopConfig } from "@/lib/shop-config";
-import {
-  OCCASION_TYPES,
-  getAvailableFeelings,
-  getProductFeelings,
-  type OccasionFilter,
-} from "@/lib/product-facets";
-import { toBakeryProduct } from "@/lib/bakery-product";
+import { OCCASION_TYPES, type OccasionFilter } from "@/lib/product-facets";
+import { getUnitPrice, toBakeryProduct } from "@/lib/bakery-product";
 
 type SortId = "featured" | "price_asc" | "price_desc" | "name_asc" | "name_desc";
 
@@ -51,6 +46,25 @@ function getColsClass(desktop: number, mobile: number): string {
   return map[desktop] ?? map[3];
 }
 
+function uniqueSorted(values: string[]): string[] {
+  return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean))).sort(
+    (a, b) => a.localeCompare(b)
+  );
+}
+
+function getProductDesignStyles(product: Product): string[] {
+  const bakeryProduct = toBakeryProduct(product);
+  return uniqueSorted([
+    bakeryProduct.designStyle,
+    ...bakeryProduct.designElements,
+    ...bakeryProduct.tags,
+  ]);
+}
+
+function getProductFlavorOptions(product: Product): string[] {
+  return toBakeryProduct(product).flavorOptions;
+}
+
 export function ShopClient({
   products,
   categories,
@@ -73,7 +87,8 @@ export function ShopClient({
   const [occasion, setOccasion] = useState<OccasionFilter>(
     (initialOccasion as OccasionFilter) ?? "All"
   );
-  const [effect, setEffect] = useState<string>(initialEffect ?? "All");
+  const [designStyle, setDesignStyle] = useState<string>(initialEffect ?? "All");
+  const [flavor, setFlavor] = useState<string>("All");
   const [brand, setBrand] = useState<number | "All">(
     initialBrand ? Number(initialBrand) : "All"
   );
@@ -84,7 +99,7 @@ export function ShopClient({
   const [showInStockOnly, setShowInStockOnly] = useState(false);
 
   const allPrices = useMemo(
-    () => products.map((p) => p.salePrice ?? p.price),
+    () => products.map((p) => getUnitPrice(p)),
     [products]
   );
   const priceMin = useMemo(
@@ -99,7 +114,14 @@ export function ShopClient({
   const [maxPrice, setMaxPrice] = useState<number>(initialMaxPrice ?? priceMax);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const availableFeelings = useMemo(() => getAvailableFeelings(products), [products]);
+  const availableDesignStyles = useMemo(
+    () => uniqueSorted(products.flatMap(getProductDesignStyles)),
+    [products]
+  );
+  const availableFlavors = useMemo(
+    () => uniqueSorted(products.flatMap(getProductFlavorOptions)),
+    [products]
+  );
   const queryKey = searchParams.toString();
 
   useEffect(() => {
@@ -107,7 +129,9 @@ export function ShopClient({
 
     const nextCategory = searchParams.get("category") ?? initialCategory ?? "All";
     const nextOccasion = (searchParams.get("occasion") ?? "All") as OccasionFilter;
-    const nextEffect = searchParams.get("effect") ?? "All";
+    const nextDesignStyle =
+      searchParams.get("style") ?? searchParams.get("effect") ?? initialEffect ?? "All";
+    const nextFlavor = searchParams.get("flavor") ?? "All";
     const brandParam = searchParams.get("brand");
     const parsedBrand = brandParam ? Number(brandParam) : NaN;
     const nextBrand: number | "All" = Number.isFinite(parsedBrand)
@@ -126,7 +150,8 @@ export function ShopClient({
 
     setCategory(nextCategory);
     setOccasion(nextOccasion);
-    setEffect(nextEffect);
+    setDesignStyle(nextDesignStyle);
+    setFlavor(nextFlavor);
     setBrand(nextBrand);
     setSearch(nextSearch);
     setSortBy(nextSort);
@@ -136,6 +161,7 @@ export function ShopClient({
   }, [
     queryKey,
     initialCategory,
+    initialEffect,
     config.defaultSort,
     priceMin,
     priceMax,
@@ -152,8 +178,11 @@ export function ShopClient({
     if (occasion !== "All") {
       result = result.filter((p) => toBakeryProduct(p).occasion === occasion);
     }
-    if (effect !== "All") {
-      result = result.filter((p) => getProductFeelings(p).includes(effect));
+    if (designStyle !== "All") {
+      result = result.filter((p) => getProductDesignStyles(p).includes(designStyle));
+    }
+    if (flavor !== "All") {
+      result = result.filter((p) => getProductFlavorOptions(p).includes(flavor));
     }
     if (brand !== "All") result = result.filter((p) => p.brandId === brand);
     if (search.trim()) {
@@ -162,25 +191,24 @@ export function ShopClient({
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
-          getProductFeelings(p).some((feeling) => feeling.toLowerCase().includes(q))
+          toBakeryProduct(p).productType.toLowerCase().includes(q) ||
+          toBakeryProduct(p).occasion.toLowerCase().includes(q) ||
+          getProductDesignStyles(p).some((style) => style.toLowerCase().includes(q)) ||
+          getProductFlavorOptions(p).some((option) => option.toLowerCase().includes(q))
       );
     }
     if (config.sidebar.showPrice) {
       result = result.filter((p) => {
-        const price = p.salePrice ?? p.price;
+        const price = getUnitPrice(p);
         return price >= minPrice && price <= maxPrice;
       });
     }
 
     switch (sortBy) {
       case "price_asc":
-        return [...result].sort(
-          (a, b) => (a.salePrice ?? a.price) - (b.salePrice ?? b.price)
-        );
+        return [...result].sort((a, b) => getUnitPrice(a) - getUnitPrice(b));
       case "price_desc":
-        return [...result].sort(
-          (a, b) => (b.salePrice ?? b.price) - (a.salePrice ?? a.price)
-        );
+        return [...result].sort((a, b) => getUnitPrice(b) - getUnitPrice(a));
       case "name_asc":
         return [...result].sort((a, b) => a.name.localeCompare(b.name));
       case "name_desc":
@@ -196,7 +224,8 @@ export function ShopClient({
     products,
     category,
     occasion,
-    effect,
+    designStyle,
+    flavor,
     brand,
     search,
     sortBy,
@@ -209,7 +238,18 @@ export function ShopClient({
 
   useEffect(() => {
     setPage(1);
-  }, [category, occasion, effect, brand, search, sortBy, minPrice, maxPrice, showInStockOnly]);
+  }, [
+    category,
+    occasion,
+    designStyle,
+    flavor,
+    brand,
+    search,
+    sortBy,
+    minPrice,
+    maxPrice,
+    showInStockOnly,
+  ]);
 
   const pageSize = config.pageSize;
   const usePagination = pageSize > 0;
@@ -222,7 +262,8 @@ export function ShopClient({
     const params = new URLSearchParams();
     if (category !== "All") params.set("category", category);
     if (occasion !== "All") params.set("occasion", occasion);
-    if (effect !== "All") params.set("effect", effect);
+    if (designStyle !== "All") params.set("style", designStyle);
+    if (flavor !== "All") params.set("flavor", flavor);
     if (brand !== "All") params.set("brand", String(brand));
     if (search.trim()) params.set("q", search.trim());
     if (sortBy !== config.defaultSort) params.set("sort", sortBy);
@@ -234,7 +275,22 @@ export function ShopClient({
     const qs = params.toString();
     const url = qs ? `/shop?${qs}` : "/shop";
     window.history.replaceState({}, "", url);
-  }, [category, occasion, effect, brand, search, sortBy, page, minPrice, maxPrice, priceMin, priceMax, config.defaultSort, config.sidebar.showPrice]);
+  }, [
+    category,
+    occasion,
+    designStyle,
+    flavor,
+    brand,
+    search,
+    sortBy,
+    page,
+    minPrice,
+    maxPrice,
+    priceMin,
+    priceMax,
+    config.defaultSort,
+    config.sidebar.showPrice,
+  ]);
 
   useEffect(() => {
     if (applyingUrlStateRef.current) {
@@ -248,7 +304,8 @@ export function ShopClient({
   const hasActiveFilters =
     category !== "All" ||
     occasion !== "All" ||
-    effect !== "All" ||
+    designStyle !== "All" ||
+    flavor !== "All" ||
     brand !== "All" ||
     search.trim() !== "" ||
     showInStockOnly ||
@@ -257,7 +314,8 @@ export function ShopClient({
   const clearAll = () => {
     setCategory("All");
     setOccasion("All");
-    setEffect("All");
+    setDesignStyle("All");
+    setFlavor("All");
     setBrand("All");
     setSearch("");
     setShowInStockOnly(false);
@@ -310,23 +368,45 @@ export function ShopClient({
         </FilterGroup>
       )}
 
-      {config.sidebar.showDesignTags && availableFeelings.length > 0 && (
-        <FilterGroup title="Design tags">
+      {config.sidebar.showDesignTags && availableDesignStyles.length > 0 && (
+        <FilterGroup title="Design style">
           <FilterRadio
-            name="effect"
+            name="style"
             value="All"
-            current={effect}
-            onChange={setEffect}
-            label="All tags"
+            current={designStyle}
+            onChange={setDesignStyle}
+            label="All styles"
           />
-          {availableFeelings.map((feeling) => (
+          {availableDesignStyles.map((style) => (
             <FilterRadio
-              key={feeling}
-              name="effect"
-              value={feeling}
-              current={effect}
-              onChange={setEffect}
-              label={feeling}
+              key={style}
+              name="style"
+              value={style}
+              current={designStyle}
+              onChange={setDesignStyle}
+              label={style}
+            />
+          ))}
+        </FilterGroup>
+      )}
+
+      {availableFlavors.length > 0 && (
+        <FilterGroup title="Flavor">
+          <FilterRadio
+            name="flavor"
+            value="All"
+            current={flavor}
+            onChange={setFlavor}
+            label="All flavors"
+          />
+          {availableFlavors.map((option) => (
+            <FilterRadio
+              key={option}
+              name="flavor"
+              value={option}
+              current={flavor}
+              onChange={setFlavor}
+              label={option}
             />
           ))}
         </FilterGroup>
@@ -355,7 +435,7 @@ export function ShopClient({
       )}
 
       {config.sidebar.showPrice && priceMax > priceMin && (
-        <FilterGroup title="Price">
+        <FilterGroup title="Budget">
           <div className="px-1">
             <div className="flex justify-between text-xs text-muted-foreground mb-2">
               <span>${minPrice}</span>
@@ -489,16 +569,30 @@ export function ShopClient({
                       ))}
                     </select>
                   )}
-                  {config.sidebar.showDesignTags && availableFeelings.length > 0 && (
+                  {config.sidebar.showDesignTags && availableDesignStyles.length > 0 && (
                     <select
-                      value={effect}
-                      onChange={(e) => setEffect(e.target.value)}
+                      value={designStyle}
+                      onChange={(e) => setDesignStyle(e.target.value)}
                       className="appearance-none bg-card border border-border rounded-full py-2 px-4 text-sm text-foreground focus:outline-none focus:border-accent"
                     >
-                      <option value="All">All tags</option>
-                      {availableFeelings.map((feeling) => (
-                        <option key={feeling} value={feeling}>
-                          {feeling}
+                      <option value="All">All styles</option>
+                      {availableDesignStyles.map((style) => (
+                        <option key={style} value={style}>
+                          {style}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {availableFlavors.length > 0 && (
+                    <select
+                      value={flavor}
+                      onChange={(e) => setFlavor(e.target.value)}
+                      className="appearance-none bg-card border border-border rounded-full py-2 px-4 text-sm text-foreground focus:outline-none focus:border-accent"
+                    >
+                      <option value="All">All flavors</option>
+                      {availableFlavors.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
                         </option>
                       ))}
                     </select>

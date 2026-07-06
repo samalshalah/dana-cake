@@ -55,8 +55,8 @@ export function resolveShopConfig(settings: SiteSettings): ResolvedShopConfig {
     layout: sc.layout ?? "responsive",
     sidebar: {
       showCategory: sc.sidebar_show_category ?? true,
-      showOccasion: sc.sidebar_show_strain ?? true,
-      showDesignTags: sc.sidebar_show_feel ?? true,
+      showOccasion: sc.sidebar_show_occasion ?? sc.sidebar_show_strain ?? true,
+      showDesignTags: sc.sidebar_show_design_style ?? sc.sidebar_show_feel ?? true,
       showCollection: sc.sidebar_show_brand ?? true,
       showPrice: sc.sidebar_show_price ?? true,
       showInStockToggle: sc.sidebar_show_in_stock_toggle ?? false,
@@ -66,8 +66,18 @@ export function resolveShopConfig(settings: SiteSettings): ResolvedShopConfig {
       mobileColumns: (sc.mobile_columns ?? mc.mobile_columns ?? 1) as 1 | 2,
       shape: sc.card_shape ?? mc.card_shape ?? "rounded",
       showCategory: sc.card_show_category ?? mc.show_category ?? true,
-      showOccasionBadge: sc.card_show_strain_badge ?? mc.show_strain_badge ?? true,
-      showServingsBadge: sc.card_show_thc_badge ?? mc.show_thc_badge ?? true,
+      showOccasionBadge:
+        sc.card_show_occasion_badge ??
+        sc.card_show_strain_badge ??
+        mc.show_occasion_badge ??
+        mc.show_strain_badge ??
+        true,
+      showServingsBadge:
+        sc.card_show_servings_badge ??
+        sc.card_show_thc_badge ??
+        mc.show_servings_badge ??
+        mc.show_thc_badge ??
+        true,
       showSaleBadge: sc.card_show_sale_badge ?? mc.show_sale_badge ?? true,
       showDealBanner: sc.card_show_deal_banner ?? mc.show_deal_banner ?? true,
       badgePosition: sc.card_badge_position ?? mc.badge_position ?? "image",
@@ -98,8 +108,8 @@ export function toPersistedShopConfig(
     subtitle: config.subtitle,
     layout: config.layout,
     sidebar_show_category: config.sidebar.showCategory,
-    sidebar_show_strain: config.sidebar.showOccasion,
-    sidebar_show_feel: config.sidebar.showDesignTags,
+    sidebar_show_occasion: config.sidebar.showOccasion,
+    sidebar_show_design_style: config.sidebar.showDesignTags,
     sidebar_show_brand: config.sidebar.showCollection,
     sidebar_show_price: config.sidebar.showPrice,
     sidebar_show_in_stock_toggle: config.sidebar.showInStockToggle,
@@ -107,8 +117,8 @@ export function toPersistedShopConfig(
     mobile_columns: config.card.mobileColumns,
     card_shape: config.card.shape,
     card_show_category: config.card.showCategory,
-    card_show_strain_badge: config.card.showOccasionBadge,
-    card_show_thc_badge: config.card.showServingsBadge,
+    card_show_occasion_badge: config.card.showOccasionBadge,
+    card_show_servings_badge: config.card.showServingsBadge,
     card_show_sale_badge: config.card.showSaleBadge,
     card_show_deal_banner: config.card.showDealBanner,
     card_badge_position: config.card.badgePosition,
@@ -138,9 +148,24 @@ export function resolvePdpConfig(settings: SiteSettings): ResolvedPdpConfig {
   const p = settings.pdp_config ?? {};
   return {
     showSpecs: p.show_specs ?? settings.pdp_show_specs ?? true,
-    showOccasionTags: p.show_effects ?? settings.pdp_show_effects ?? true,
-    showDesignElements: p.show_terpenes ?? settings.pdp_show_terpenes ?? true,
-    showFlavors: p.show_flavors ?? settings.pdp_show_flavors ?? true,
+    showOccasionTags:
+      p.show_occasion_tags ??
+      p.show_effects ??
+      settings.pdp_show_occasion_tags ??
+      settings.pdp_show_effects ??
+      true,
+    showDesignElements:
+      p.show_design_elements ??
+      p.show_terpenes ??
+      settings.pdp_show_design_elements ??
+      settings.pdp_show_terpenes ??
+      true,
+    showFlavors:
+      p.show_flavor_options ??
+      p.show_flavors ??
+      settings.pdp_show_flavor_options ??
+      settings.pdp_show_flavors ??
+      true,
     showTrustBadges: p.show_trust_badges ?? settings.pdp_show_trust_badges ?? true,
     showRelated: p.show_related ?? settings.pdp_show_related ?? true,
     relatedCount: p.related_count ?? 3,
@@ -158,9 +183,9 @@ export function toPersistedPdpConfig(
 ): NonNullable<SiteSettings["pdp_config"]> {
   return {
     show_specs: config.showSpecs,
-    show_effects: config.showOccasionTags,
-    show_terpenes: config.showDesignElements,
-    show_flavors: config.showFlavors,
+    show_occasion_tags: config.showOccasionTags,
+    show_design_elements: config.showDesignElements,
+    show_flavor_options: config.showFlavors,
     show_trust_badges: config.showTrustBadges,
     show_related: config.showRelated,
     related_count: config.relatedCount as 3 | 4 | 6 | 8,

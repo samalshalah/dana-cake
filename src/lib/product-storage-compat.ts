@@ -1,11 +1,11 @@
 export interface BakeryProductInput {
   id?: number;
   name: string;
-  category: string;
+  productType: string;
   brandId?: number | null;
   occasion: string;
-  servings: string;
-  dietaryInfo?: string;
+  servingsLabel: string;
+  allergens?: string;
   price: number;
   salePrice?: number | null;
   imageType?: string;
@@ -13,8 +13,9 @@ export interface BakeryProductInput {
   description: string;
   occasionTags?: string;
   designElements?: string;
-  flavors?: string;
-  weight?: string;
+  flavorOptions?: string;
+  fillingOptions?: string;
+  leadTimeLabel?: string;
   featured?: boolean;
   inStock?: boolean;
   sku?: string | null;
@@ -24,17 +25,17 @@ export interface BakeryProductInput {
 
 export interface ProductStorageSource {
   name: string;
-  category: string;
-  strain: string;
-  thc: string;
-  cbd?: string | null;
+  productType: string;
+  occasion: string;
+  servingsLabel: string;
+  allergens?: string | null;
   price: number;
   salePrice?: number | null;
   description?: string | null;
-  effects?: string | null;
-  terpenes?: string | null;
-  flavors?: string | null;
-  weight?: string | null;
+  occasionTags?: string | null;
+  designElements?: string | null;
+  flavorOptions?: string | null;
+  leadTimeLabel?: string | null;
   inStock?: boolean | null;
   featured?: boolean | null;
 }
@@ -58,20 +59,20 @@ export interface BakeryImportRowInput {
 export interface ProductStorageInput {
   id?: number;
   name: string;
-  category: string;
+  productType: string;
   brandId?: number | null;
-  strain: string;
-  thc: string;
-  cbd?: string;
+  occasion: string;
+  servingsLabel: string;
+  allergens?: string;
   price: number;
   salePrice?: number | null;
   imageType?: string;
   imageUrl?: string | null;
   description: string;
-  effects?: string;
-  terpenes?: string;
-  flavors?: string;
-  weight?: string;
+  occasionTags?: string;
+  designElements?: string;
+  flavorOptions?: string;
+  leadTimeLabel?: string;
   featured?: boolean;
   inStock?: boolean;
   sku?: string | null;
@@ -85,20 +86,20 @@ export type ProductStorageValues = Omit<ProductStorageInput, "id"> & {
 
 export type CompleteProductStorageValues = {
   name: string;
-  category: string;
+  productType: string;
   brandId: number | null;
-  strain: string;
-  thc: string;
-  cbd: string;
+  occasion: string;
+  servingsLabel: string;
+  allergens: string;
   price: number;
   salePrice: number | null;
   imageType: string;
   imageUrl: string | null;
   description: string;
-  effects: string;
-  terpenes: string;
-  flavors: string;
-  weight: string;
+  occasionTags: string;
+  designElements: string;
+  flavorOptions: string;
+  leadTimeLabel: string;
   featured: boolean;
   inStock: boolean;
   sku: string | null;
@@ -107,63 +108,48 @@ export type CompleteProductStorageValues = {
   archivedAt: Date | null;
 };
 
-export function productStorageOccasion(
-  product: Pick<ProductStorageSource, "strain">
-): string {
-  return product.strain;
+function parseList(value: string | undefined): string[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === "string");
+    }
+  } catch {
+    // Keep delimiter parsing for admin-entered values.
+  }
+  return value
+    .split(/[,;|]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
-export function productStorageServings(
-  product: Pick<ProductStorageSource, "thc">
-): string {
-  return product.thc;
-}
-
-export function productStorageDietaryInfo(
-  product: Pick<ProductStorageSource, "cbd">
-): string | null | undefined {
-  return product.cbd;
-}
-
-export function productStorageOccasionTags(
-  product: Pick<ProductStorageSource, "effects">
-): string | null | undefined {
-  return product.effects;
-}
-
-export function productStorageDesignElements(
-  product: Pick<ProductStorageSource, "terpenes">
-): string | null | undefined {
-  return product.terpenes;
+function mergeFlavorAndFillingOptions(input: BakeryProductInput): string {
+  const flavors = parseList(input.flavorOptions);
+  const fillings = parseList(input.fillingOptions);
+  return JSON.stringify({ flavors, fillings });
 }
 
 export function toProductStorageInput(input: BakeryProductInput): ProductStorageInput {
-  const {
-    occasion,
-    servings,
-    dietaryInfo,
-    occasionTags,
-    designElements,
-    ...rest
-  } = input;
+  const { flavorOptions, fillingOptions, ...rest } = input;
 
   return {
     ...rest,
-    strain: occasion,
-    thc: servings,
-    cbd: dietaryInfo ?? "",
-    effects: occasionTags,
-    terpenes: designElements,
+    flavorOptions: mergeFlavorAndFillingOptions({
+      ...input,
+      flavorOptions,
+      fillingOptions,
+    }),
   };
 }
 
 export function toProductStorageValues(input: {
   name: string;
-  category: string;
+  productType: string;
   brandId?: number | null;
   occasion: string;
-  servings?: string;
-  dietaryInfo?: string;
+  servingsLabel?: string;
+  allergens?: string;
   price: number;
   salePrice?: number | null;
   imageType?: string;
@@ -171,8 +157,9 @@ export function toProductStorageValues(input: {
   description: string;
   occasionTags?: string;
   designElements?: string;
-  flavors?: string;
-  weight?: string;
+  flavorOptions?: string;
+  fillingOptions?: string;
+  leadTimeLabel?: string;
   featured?: boolean;
   inStock?: boolean;
   sku?: string | null;
@@ -180,22 +167,24 @@ export function toProductStorageValues(input: {
   lowStockThreshold?: number | null;
   archivedAt?: Date | null;
 }): ProductStorageValues {
-  const {
-    occasion,
-    servings,
-    dietaryInfo,
-    occasionTags,
-    designElements,
-    ...rest
-  } = input;
+  const { flavorOptions, fillingOptions, ...rest } = input;
 
   return {
     ...rest,
-    strain: occasion,
-    thc: servings ?? "",
-    cbd: dietaryInfo ?? "",
-    effects: occasionTags,
-    terpenes: designElements,
+    servingsLabel: input.servingsLabel ?? "",
+    allergens: input.allergens ?? "",
+    flavorOptions: mergeFlavorAndFillingOptions({
+      name: input.name,
+      productType: input.productType,
+      occasion: input.occasion,
+      servingsLabel: input.servingsLabel ?? "",
+      allergens: input.allergens,
+      price: input.price,
+      description: input.description,
+      flavorOptions,
+      fillingOptions,
+    }),
+    leadTimeLabel: input.leadTimeLabel ?? "",
   };
 }
 
@@ -206,20 +195,20 @@ export function toCompleteProductStorageValues(input: Parameters<
 
   return {
     name: storageValues.name,
-    category: storageValues.category,
+    productType: storageValues.productType,
     brandId: storageValues.brandId ?? null,
-    strain: storageValues.strain,
-    thc: storageValues.thc,
-    cbd: storageValues.cbd ?? "",
+    occasion: storageValues.occasion,
+    servingsLabel: storageValues.servingsLabel,
+    allergens: storageValues.allergens ?? "",
     price: storageValues.price,
     salePrice: storageValues.salePrice ?? null,
     imageType: storageValues.imageType ?? "cake",
     imageUrl: storageValues.imageUrl ?? null,
     description: storageValues.description,
-    effects: storageValues.effects ?? "[]",
-    terpenes: storageValues.terpenes ?? "[]",
-    flavors: storageValues.flavors ?? "[]",
-    weight: storageValues.weight ?? "",
+    occasionTags: storageValues.occasionTags ?? "[]",
+    designElements: storageValues.designElements ?? "[]",
+    flavorOptions: storageValues.flavorOptions ?? "[]",
+    leadTimeLabel: storageValues.leadTimeLabel ?? "",
     featured: storageValues.featured ?? false,
     inStock: storageValues.inStock ?? true,
     sku: storageValues.sku ?? null,
@@ -228,3 +217,4 @@ export function toCompleteProductStorageValues(input: Parameters<
     archivedAt: storageValues.archivedAt ?? null,
   };
 }
+

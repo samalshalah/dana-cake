@@ -365,7 +365,7 @@ async function bulkRegenerateDescriptions(ids: number[]) {
     const desc = generateSeoDescription(
       {
         name: p.name,
-        category: p.category,
+        category: p.productType,
         occasion: bakeryProduct.occasion,
         servings: bakeryProduct.servingsLabel,
         dietaryInfo: bakeryProduct.dietaryInfo,
@@ -611,15 +611,15 @@ async function runImport(rows: ImportRowInput[]) {
 
       const baseValues = toProductStorageValues({
         name: productName,
-        category: row.category,
+        productType: row.category,
         brandId: brand?.id ?? null,
         occasion: row.occasion,
-        servings: row.servings,
-        dietaryInfo: row.dietaryInfo,
+        servingsLabel: row.servings,
+        allergens: row.dietaryInfo,
         price: Math.max(0, Math.round(row.price)),
         imageType: imageTypeFor(row.category),
         description,
-        weight: "",
+        leadTimeLabel: "",
         sku: row.sku,
         quantity: row.quantity,
         inStock: row.inStock && row.quantity > 0,

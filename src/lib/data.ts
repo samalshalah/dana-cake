@@ -26,7 +26,10 @@ import {
   getPreviewProducts,
 } from "./preview-data";
 
-export type Product = typeof productsTable.$inferSelect & {
+type ProductRow = typeof productsTable.$inferSelect;
+
+export type Product = ProductRow & {
+  category: string;
   brandLogoUrl?: string | null;
   brandName?: string | null;
 };
@@ -37,6 +40,10 @@ export type OrderItem = typeof orderItemsTable.$inferSelect;
 export type CakeInquiry = typeof cakeInquiriesTable.$inferSelect;
 export type WeddingInquiry = typeof weddingInquiriesTable.$inferSelect;
 
+function withProductAliases<T extends ProductRow>(row: T): T & { category: string } {
+  return { ...row, category: row.productType };
+}
+
 export async function getProducts(opts: {
   featured?: boolean;
   category?: string;
@@ -45,7 +52,7 @@ export async function getProducts(opts: {
   if (isLocalPreviewMode()) return getPreviewProducts(opts);
   try {
     const conditions = [isNull(productsTable.archivedAt)];
-    if (opts.category) conditions.push(eq(productsTable.category, opts.category));
+    if (opts.category) conditions.push(eq(productsTable.productType, opts.category));
     if (opts.featured !== undefined)
       conditions.push(eq(productsTable.featured, opts.featured));
     if (opts.inStockOnly) conditions.push(eq(productsTable.inStock, true));
@@ -69,7 +76,7 @@ export async function getProducts(opts: {
           .from(productsTable)
           .leftJoin(brandsTable, eq(productsTable.brandId, brandsTable.id))
           .orderBy(desc(productsTable.createdAt));
-    return rows;
+    return rows.map(withProductAliases);
   } catch (err) {
     console.error("[data] getProducts failed:", err);
     return [];
@@ -90,7 +97,7 @@ export async function getProductById(id: number): Promise<Product | null> {
       .leftJoin(brandsTable, eq(productsTable.brandId, brandsTable.id))
       .where(and(eq(productsTable.id, id), isNull(productsTable.archivedAt)))
       .limit(1);
-    return row ?? null;
+    return row ? withProductAliases(row) : null;
   } catch (err) {
     console.error("[data] getProductById failed:", err);
     return null;

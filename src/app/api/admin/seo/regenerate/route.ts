@@ -114,7 +114,7 @@ export async function POST() {
       const description = generateSeoDescription(
         {
           name: product.name,
-          category: product.category,
+          category: product.productType,
           occasion: bakeryProduct.occasion,
           servings: bakeryProduct.servingsLabel,
           dietaryInfo: bakeryProduct.dietaryInfo,

@@ -101,8 +101,11 @@ export interface MenuConfig {
   show_oos?: boolean;
   search_enabled?: boolean;
   filter_category?: boolean;
+  filter_occasion?: boolean;
   filter_strain?: boolean;
   filter_brand?: boolean;
+  show_occasion_badge?: boolean;
+  show_servings_badge?: boolean;
   show_strain_badge?: boolean;
   show_thc_badge?: boolean;
   show_category?: boolean;
@@ -285,6 +288,9 @@ export interface SiteSettings {
   maintenance_message?: string;
   shop_page_subtitle?: string;
   pdp_show_specs?: boolean;
+  pdp_show_occasion_tags?: boolean;
+  pdp_show_design_elements?: boolean;
+  pdp_show_flavor_options?: boolean;
   pdp_show_effects?: boolean;
   pdp_show_terpenes?: boolean;
   pdp_show_flavors?: boolean;
@@ -319,6 +325,8 @@ export interface SiteSettings {
     layout?: "sidebar" | "topbar" | "responsive";
     /** Sidebar filter section toggles */
     sidebar_show_category?: boolean;
+    sidebar_show_occasion?: boolean;
+    sidebar_show_design_style?: boolean;
     sidebar_show_strain?: boolean;
     sidebar_show_feel?: boolean;
     sidebar_show_brand?: boolean;
@@ -329,6 +337,8 @@ export interface SiteSettings {
     mobile_columns?: 1 | 2;
     card_shape?: "sharp" | "rounded" | "extra" | "pill";
     card_show_category?: boolean;
+    card_show_occasion_badge?: boolean;
+    card_show_servings_badge?: boolean;
     card_show_strain_badge?: boolean;
     card_show_thc_badge?: boolean;
     card_show_sale_badge?: boolean;
@@ -353,6 +363,9 @@ export interface SiteSettings {
   /** Product Detail Page layout / behavior */
   pdp_config?: {
     show_specs?: boolean;
+    show_occasion_tags?: boolean;
+    show_design_elements?: boolean;
+    show_flavor_options?: boolean;
     show_effects?: boolean;
     show_terpenes?: boolean;
     show_flavors?: boolean;
